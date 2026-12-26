@@ -1,0 +1,17 @@
+{
+    "id": "c6709b03-ea32-495f-8fa0-52c9909c4f1c",
+    "scriptName": "状态栏-CDN-权欲权柄版（薄）",
+    "findRegex": "<StatusPlaceHolderImpl/>",
+    "replaceString": "```html\n<body>\n<script>\n(function () {\n  var SRC = 'https://testingcf.jsdelivr.net/gh/Challenge-again/tavern-statusbar-cdn@main/index-pa.html';\n  var mounted = false;\n  // 脚本执行瞬间拿到自己所在的容器：酒馆若把内容插进消息气泡，卡片就落在气泡里；\n  // 若是独立 iframe，这里就是 body。两种情况都不会跑到页面最底部。\n  var SELF = document.currentScript;\n\n  function inject(html) {\n    if (mounted || !html) return;\n    mounted = true;\n\n    var host = (SELF && SELF.parentNode) || document.body || document.documentElement;\n    var doc = new DOMParser().parseFromString(html, 'text/html');\n\n    // 不复制 <html>/<body> 上的属性：这份卡没有依赖，写了反而可能覆盖酒馆自己的 class\n\n    // 注意：head/body.children 是实时集合，adoptNode 会移动节点导致遍历跳项，必须先快照\n    var headNodes = Array.prototype.slice.call(doc.head.children);\n    var bodyNodes = doc.body ? Array.prototype.slice.call(doc.body.children) : [];\n    var scripts = Array.prototype.slice.call(doc.querySelectorAll('script'));\n\n    // 与原版保持一致：style/link/meta 和 #app 一起按原顺序落在 body 里，不搬去 head\n    var frag = document.createDocumentFragment();\n    headNodes.concat(bodyNodes).forEach(function (el) {\n      if (el.tagName !== 'SCRIPT') frag.appendChild(document.adoptNode(el));\n    });\n    host.appendChild(frag);\n\n    scripts.forEach(function (old) {\n      var s = document.createElement('script');\n      for (var j = 0; j < old.attributes.length; j++) {\n        s.setAttribute(old.attributes[j].name, old.attributes[j].value);\n      }\n      s.textContent = old.textContent;\n      host.appendChild(s);\n    });\n  }\n\n  // 容器冷启动或节点抖动时自动重试，第 2 次切换 cdn.jsdelivr.net 备用节点\n  function viaFetch(attempt) {\n    attempt = attempt || 0;\n    var url = (attempt === 1 && SRC.indexOf('testingcf.jsdelivr.net') >= 0)\n      ? SRC.replace('testingcf.jsdelivr.net', 'cdn.jsdelivr.net')\n      : SRC;\n    fetch(url).then(function (r) {\n      if (!r.ok) throw new Error('http ' + r.status);\n      return r.text();\n    }).then(function (t) {\n      if (!t) throw new Error('empty');\n      inject(t);\n    }).catch(function () {\n      if (attempt < 2) setTimeout(function () { viaFetch(attempt + 1); }, 900);\n    });\n  }\n\n    viaFetch();\n})();\n</script>\n</body>\n```",
+    "trimStrings": [],
+    "placement": [
+        2
+    ],
+    "disabled": false,
+    "markdownOnly": true,
+    "promptOnly": false,
+    "runOnEdit": false,
+    "substituteRegex": 0,
+    "minDepth": null,
+    "maxDepth": null
+}
